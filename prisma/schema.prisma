@@ -1,0 +1,49 @@
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum BmiCategory {
+  UNDERWEIGHT
+  NORMAL
+  OVERWEIGHT
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+model User {
+  id                Int          @id @default(autoincrement())
+  name              String
+  email             String       @unique
+  passwordHash      String
+  weight            Float?
+  height            Float?       // Height in cm
+  age               Int?
+  gender            Gender?      // Use Enum for data consistency
+  bmi               Float?
+  bmiCategory       BmiCategory? // Suggested status: Lose, Gain, Maintain
+  dailyCalorieGoal  Int?
+  foodLogs          FoodLog[]
+  createdAt         DateTime     @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FoodLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id])
+  imageUrl    String?  // Optional if you store local paths
+  prediction  String   // e.g., "udon noodle"
+  confidence  Float
+  calories    Float    // The calculated result (Total kcal)
+  sizeCm      Float    // Diameter measured by YOLO logic
+  density     Float?   // Stored for audit/debugging
+  createdAt   DateTime @default(now())
+  mealType MealType?
+}
