@@ -3,11 +3,15 @@ const cors = require("cors");
 require("dotenv").config();
 
 const authRoutes = require("./routes/auth");
+const userRoutes = require("./routes/user");
+const foodRoutes = require("./routes/foodLogs");
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/food", foodRoutes);
 
 app.get("/", (req, res) => {
   res.send("API is running...");
