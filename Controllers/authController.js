@@ -7,12 +7,24 @@ exports.register = async (req, res) => {
   try {
     const { name, email, password, weight, height, age, gender } = req.body;
     
+    // Check if user already exists
+    const existingUser = await prisma.user.findUnique({ where: { email } });
+    if (existingUser) {
+      return res.status(400).json({ error: "User with this email already exists" });
+    }
+    
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
     
     // Simple BMI Calculation: weight (kg) / [height (m)]^2
     const heightInMeters = height / 100;
     const bmi = weight / (heightInMeters * heightInMeters);
+
+    const calculateBmiCategory = (bmi) => {
+      if (bmi < 18.5) return "UNDERWEIGHT";
+      if (bmi < 25) return "NORMAL";
+      return "OVERWEIGHT";
+    };
 
     // Inside your register function in authController.js
     const user = await prisma.user.create({
@@ -24,15 +36,11 @@ exports.register = async (req, res) => {
     height,
     age,
     gender,
-    bmi: parseFloat(bmi.toFixed(2))
+    bmi: parseFloat(bmi.toFixed(2)),
+    bmiCategory: calculateBmiCategory(bmi)
   }
 });
-const calculateBmiCategory = (bmi) => {
-      if (bmi < 18.5) return "UNDERWEIGHT";
-      if (bmi < 25) return "NORMAL";
-      return "OVERWEIGHT";
-    };
-
+    
     res.status(201).json({ message: "User created", userId: user.id });
   } catch (error) {
     res.status(400).json({ error: error.message });
