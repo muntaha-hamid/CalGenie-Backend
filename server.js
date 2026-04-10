@@ -6,6 +6,7 @@ const authRoutes = require("./routes/auth");
 const userRoutes = require("./routes/user");
 const foodRoutes = require("./routes/foodLogs");
 const scanRoutes = require("./routes/scan");
+const calibrateRoutes = require("./routes/calibrate");
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/food", foodRoutes);
 app.use("/api/scan", scanRoutes);
+app.use("/api/calibrate", calibrateRoutes);
 
 app.get("/", (req, res) => {
   res.send("API is running...");

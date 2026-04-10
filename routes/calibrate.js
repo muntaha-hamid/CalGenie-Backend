@@ -20,7 +20,7 @@ const upload = multer({ storage: multer.memoryStorage() });
  * Response:
  *   { success: true, calibration: { ... } }
  */
-router.post('/calibrate', upload.single('image'), async (req, res) => {
+router.post('/', upload.single('image'), async (req, res) => {
   try {
     const { userId, referenceObject } = req.body;
 
@@ -64,15 +64,26 @@ router.post('/calibrate', upload.single('image'), async (req, res) => {
     const pixelsPerMm = refBbox.w / refSizeMm.w;
 
     // ── 4. Compute focal length in pixels ──────────────────────────────────
+    // let focalLengthPx;
+
+    // if (exif?.FocalLengthIn35mmFormat && exif?.ImageWidth) {
+    //   // More accurate: derive from normalised 35mm focal length
+    //   focalLengthPx = (exif.FocalLengthIn35mmFormat / 35) * exif.ImageWidth;
+    // } else {
+    //   // Fallback: assume standard 4.8 mm sensor width
+    //   const SENSOR_WIDTH_MM = 2000;
+    //   focalLengthPx = pixelsPerMm * SENSOR_WIDTH_MM;
+    // }
     let focalLengthPx;
+    
+    // Get the image width even if EXIF is missing
+    const imgWidth = exif?.ImageWidth || 3000; // Default to 3000 if totally unknown
 
     if (exif?.FocalLengthIn35mmFormat && exif?.ImageWidth) {
-      // More accurate: derive from normalised 35mm focal length
       focalLengthPx = (exif.FocalLengthIn35mmFormat / 35) * exif.ImageWidth;
     } else {
-      // Fallback: assume standard 4.8 mm sensor width
-      const SENSOR_WIDTH_MM = 4.8;
-      focalLengthPx = pixelsPerMm * SENSOR_WIDTH_MM;
+      // Standard Heuristic: Focal Length is usually ~85% of image width
+      focalLengthPx = imgWidth * 0.85; 
     }
 
     // ── 5. Record relative depth of reference object ───────────────────────

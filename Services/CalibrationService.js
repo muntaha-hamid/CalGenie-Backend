@@ -1,7 +1,8 @@
 const FormData = require('form-data');
-
-
+const axios = require('axios');
 const DEPTH_SERVICE_URL = process.env.DEPTH_SERVICE_URL ?? 'http://localhost:8001';
+
+
 
 /**
  * Known real-world dimensions of supported reference objects.
@@ -22,19 +23,23 @@ const REFERENCE_SIZES_MM = {
  */
 async function detectReferenceObject(imageBuffer, referenceType) {
   const form = new FormData();
-  form.append('image', imageBuffer, {
+  form.append('file', imageBuffer, {
     filename: 'image.jpg',
     contentType: 'image/jpeg',
   });
 
   const url = `${DEPTH_SERVICE_URL}/detect-reference?reference_type=${referenceType}`;
-  const res = await fetch(url, { method: 'POST', body: form });
-
-  if (!res.ok) {
-    throw new Error(`Calibration service error: ${res.status} ${res.statusText}`);
+  
+  try {
+    const res = await axios.post(url, form, {
+      headers: { ...form.getHeaders() }
+    });
+    return res.data.detected ? res.data.bbox : null;
+  } catch (error) {
+    if (error.response) {
+      throw new Error(`Calibration service error: ${error.response.status} ${error.response.statusText}`);
+    }
+    throw new Error(`Calibration service error: ${error.message}`);
   }
-
-  const data = await res.json();
-  return data.detected ? data.bbox : null;
 }
 module.exports = { detectReferenceObject, REFERENCE_SIZES_MM };
