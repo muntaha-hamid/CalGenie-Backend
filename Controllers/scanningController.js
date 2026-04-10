@@ -3,38 +3,31 @@ const FormData = require('form-data');
 const { getDepthInRegion } = require('../Services/DepthService');
 const { estimateVolume } = require('../utils/volumeCalculator');
 const { calculateCalories } = require('../utils/calorieCalculator');
+const { PrismaClient } = require('@prisma/client'); // Import Prisma
+const prisma = new PrismaClient();
 
 const handleScan = async (req, res) => {
     try {
-        // 1. Validate Image [cite: 475]
-        if (!req.file) {
-            return res.status(400).json({ success: false, message: "No image uploaded" });
+        // 1. Validate Input
+        const { userId } = req.body; // Frontend must send this
+        if (!req.file || !userId) {
+            return res.status(400).json({ success: false, message: "Image and userId are required" });
         }
-//?add this // Inside detections.map
-// const processedResults = detections
-//   .filter(item => item.confidence > 0.40) // 🛡️ Ignore anything below 40% confidence
-//   .map(item => { ... });
-        // 2. Setup Calibration (Mocked for Monday) [cite: 478]
-        // This should eventually come from req.body.userId or DB
-        // const calibration = {
-        //     focalLengthPx: 1520,
-        //     pixelsPerMmAtCalibration: 15.2,
-        //     relativeDepthAtCalibration: 0.9
-        // };
-        const calibration = {
-    // Focal length for a standard wide-angle phone lens (approx 26mm equiv)
-    focalLengthPx: 2800, 
-    
-    // At a typical distance (~30cm), 1mm is usually around 3 to 5 pixels
-    pixelsPerMmAtCalibration: 1.0, 
-    
-    // Most food photos are taken at a relative MiDaS depth of 0.6 to 0.8
-    relativeDepthAtCalibration: 0.7 
-};
 
+        // 2. Fetch REAL Calibration from Database 
+        // No more mocks! We use the values you just saved today.
+        const calibration = await prisma.calibration.findUnique({
+            where: { userId: parseInt(userId) }
+        });
 
+        if (!calibration) {
+            return res.status(404).json({ 
+                success: false, 
+                message: "No camera calibration found for this user. Please calibrate in profile settings." 
+            });
+        }
 
-        // 3. Call Python YOLOv11m Service (Port 8000) [cite: 483]
+        // 3. Call Python YOLOv11m Service (Port 8000)
         const form = new FormData();
         form.append('file', req.file.buffer, {
             filename: req.file.originalname,
@@ -47,23 +40,23 @@ const handleScan = async (req, res) => {
 
         const detections = modelResponse.data.detections;
 
-        // 4. Process Detections with Depth, Volume, and Calories 
+        // 4. Process Detections 
+        // Using confidence > 0.45 as you requested
         const filteredDetections = detections.filter(item => item.confidence > 0.45);
 
         const processedResults = await Promise.all(filteredDetections.map(async (item) => {
             const { food_name, bbox, confidence } = item;
             const [x1, y1, x2, y2] = bbox;
 
-            // Format bbox for the depth service [cite: 487]
             const bboxObj = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
 
-            // A. Get Depth Statistics from Port 8001 [cite: 489]
+            // A. Get Depth from MiDaS (Port 8001)
             const depthInfo = await getDepthInRegion(req.file.buffer, bboxObj);
 
-            // B. Estimate 3D Volume (cm3) [cite: 491]
+            // B. Estimate 3D Volume using the SAVED calibration
             const volumeResult = estimateVolume(bboxObj, depthInfo, calibration, food_name);
 
-            // C. Convert to Calories and Weight [cite: 493]
+            // C. Convert to Calories
             const calorieResult = await calculateCalories(volumeResult, food_name);
 
             return {
@@ -73,11 +66,12 @@ const handleScan = async (req, res) => {
             };
         }));
 
-        // 5. Final Combined Response [cite: 505]
+        // 5. Final Response
         res.status(200).json({
             success: true,
             results: processedResults,
             total_calories: processedResults.reduce((sum, r) => sum + r.calories, 0),
+            deviceUsed: calibration.deviceModel, // Nice to show which phone was used
             timestamp: new Date().toISOString()
         });
 
