@@ -1,9 +1,19 @@
 // utils/calorieCalculator.js
-const foodDensity = require('../data/foodDensity.json');
+// const foodDensity = require('../data/foodDensity.json');
+const foodDensityRaw = require('../data/foodDensity.json');
+const foodShapesRaw = require('../data/foodShapes.json');
 
+const foodDensityByName = {};
+for (const [key, value] of Object.entries(foodShapesRaw)) {
+  if (value && value.name && foodDensityRaw[key] !== undefined) {
+    foodDensityByName[value.name] = foodDensityRaw[key];
+    foodDensityByName[value.name.replace(/ /g, '_')] = foodDensityRaw[key];
+  }
+}
 async function calculateCalories(volumeResult, foodClass) {
     const { volumeCm3 } = volumeResult;
-    const density = foodDensity[foodClass] || foodDensity.default; // [cite: 361, 438]
+    // const density = foodDensity[foodClass] || foodDensity.default; // [cite: 361, 438]
+      const density = foodDensityByName[foodClass] ?? foodDensityRaw.default ?? 0.75;
 
     // Calculate weight in grams [cite: 441, 442]
     const weightG = volumeCm3 * density;

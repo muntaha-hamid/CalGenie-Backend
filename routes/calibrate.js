@@ -97,6 +97,7 @@ router.post('/', upload.single('image'), async (req, res) => {
       sensorWidthMm: 4.8,
       deviceModel: `${exif?.Make ?? 'Unknown'} ${exif?.Model ?? 'Unknown'}`.trim(),
       referenceObject,
+      imageWidth: imgWidth,
       calibratedAt: new Date().toISOString(),
     };
 

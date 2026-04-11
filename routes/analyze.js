@@ -54,6 +54,18 @@ router.post('/analyze', upload.single('image'), async (req, res) => {
 
     const imageBuffer = req.file.buffer;
 
+    let currentImgWidth;
+    try {
+      const sizeOf = require('image-size').imageSize || require('image-size');
+      const dimensions = sizeOf(imageBuffer);
+      if (!dimensions || !dimensions.width) {
+        throw new Error("Invalid image dimensions");
+      }
+      currentImgWidth = dimensions.width;
+    } catch (err) {
+      console.warn("Could not determine image width in analyze route:", err.message);
+    }
+
     // ── 2. Run YOLO detection ──────────────────────────────────────────────
     const detections = await runYOLO(imageBuffer);
     // detections: [{ class, confidence, bbox: { x, y, w, h } }]
@@ -65,16 +77,49 @@ router.post('/analyze', upload.single('image'), async (req, res) => {
       });
     }
 
+    // Reference Object Scaling
+    const referenceSizes = {
+      credit_card: 85.6,
+      spoon: 40,
+      fork: 25,
+      default: 50
+    };
+
+    const referenceDetection = detections.find(d => Object.keys(referenceSizes).includes(d.class));
+    let overridePixelsPerMm = null;
+
+    if (referenceDetection) {
+      const { w } = referenceDetection.bbox;
+      const realWidthMm = referenceSizes[referenceDetection.class] || referenceSizes.default;
+      overridePixelsPerMm = w / realWidthMm;
+
+      console.log("[Reference Scaling]", {
+        refClass: referenceDetection.class,
+        refWidthPx: w,
+        realWidthMm,
+        pixelsPerMm: overridePixelsPerMm
+      });
+    }
+
+    const foodDetections = detections.filter(d => !Object.keys(referenceSizes).includes(d.class));
+
+    if (!foodDetections.length) {
+      return res.json({
+        detections: [],
+        total: { calories: 0, range: '0–0 kcal' },
+      });
+    }
+
     // ── 3. Depth + volume + calories (parallel per detection) ──────────────
     const rawResults = await Promise.all(
-      detections.map(async (detection) => {
+      foodDetections.map(async (detection) => {
         const { class: foodClass, confidence, bbox } = detection;
 
         // Get depth statistics within this bounding box
         const depthInfo = await getDepthInRegion(imageBuffer, bbox);
 
         // Estimate 3D volume from bbox + depth + calibration + shape model
-        const volumeResult = estimateVolume(bbox, depthInfo, calibration, foodClass);
+        const volumeResult = estimateVolume(bbox, depthInfo, calibration, foodClass, currentImgWidth, overridePixelsPerMm);
 
         // Convert volume → weight → calories
         const calorieResult = await calculateCalories(volumeResult, foodClass, confidence);

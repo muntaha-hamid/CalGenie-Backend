@@ -53,6 +53,7 @@ model Calibration {
   sensorWidthMm              Float    @default(4.8)
   deviceModel                String   @default("Unknown")
   referenceObject            String
+  imageWidth                 Float?
   calibratedAt               DateTime @default(now())
 }
 
