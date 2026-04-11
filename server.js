@@ -7,7 +7,9 @@ const userRoutes = require("./routes/user");
 const foodRoutes = require("./routes/foodLogs");
 const scanRoutes = require("./routes/scan");
 const calibrateRoutes = require("./routes/calibrate");
-
+const goalsRoutes = require("./routes/goals");
+const dashboardRoutes = require("./routes/dashboard");
+const foodLogsApiRoutes = require("./routes/foodLogsApi");
 const app = express();
 
 app.use(cors());
@@ -17,7 +19,9 @@ app.use("/api/users", userRoutes);
 app.use("/api/food", foodRoutes);
 app.use("/api/scan", scanRoutes);
 app.use("/api/calibrate", calibrateRoutes);
-
+app.use("/api/goals", goalsRoutes);
+app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/food-logs", foodLogsApiRoutes);
 app.get("/", (req, res) => {
   res.send("API is running...");
 });
