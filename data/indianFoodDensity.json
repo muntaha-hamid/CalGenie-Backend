@@ -1,0 +1,10 @@
+{
+  "lassi": 1.03, "kheer": 1.05, "doodhpak": 1.05,
+  "basundi": 1.05, "rabri": 1.08, "phirni": 1.05,
+  "shrikhand": 1.10, "misti doi": 1.08,
+  "boondi": 0.45, "soan papdi": 0.40, "pootharekulu": 0.35,
+  "chikki": 1.20, "shankarpali": 0.75,
+  "bhatura": 0.55, "chapati": 0.65, "naan": 0.65,
+  "poha": 0.60, "appe": 0.70,
+  "default": 0.90
+}

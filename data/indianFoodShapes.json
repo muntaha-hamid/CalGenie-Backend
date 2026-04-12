@@ -1,0 +1,394 @@
+{
+  "default": {
+    "shape": "frustum",
+    "topRatio": 0.7
+  },
+  "adhirasam": {
+    "shape": "slab",
+    "depthFraction": 0.25
+  },
+  "aloo gobi": {
+    "shape": "frustum",
+    "topRatio": 0.7
+  },
+  "aloo matar": {
+    "shape": "frustum",
+    "topRatio": 0.7
+  },
+  "aloo methi": {
+    "shape": "frustum",
+    "topRatio": 0.7
+  },
+  "aloo shimla mirch": {
+    "shape": "frustum",
+    "topRatio": 0.7
+  },
+  "aloo tikki": {
+    "shape": "slab",
+    "depthFraction": 0.3
+  },
+  "anarsa": {
+    "shape": "slab",
+    "depthFraction": 0.2
+  },
+  "appe": {
+    "shape": "hemisphere",
+    "fillFraction": 0.85
+  },
+  "ariselu": {
+    "shape": "slab",
+    "depthFraction": 0.25
+  },
+  "baati": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      1.0,
+      0.7
+    ]
+  },
+  "bandar laddu": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "basundi": {
+    "shape": "frustum",
+    "topRatio": 0.85
+  },
+  "bhatura": {
+    "shape": "slab",
+    "depthFraction": 0.15
+  },
+  "bhindi masala": {
+    "shape": "frustum",
+    "topRatio": 0.75
+  },
+  "biryani": {
+    "shape": "frustum",
+    "topRatio": 0.65
+  },
+  "boondi": {
+    "shape": "frustum",
+    "topRatio": 0.8
+  },
+  "butter chicken": {
+    "shape": "frustum",
+    "topRatio": 0.7
+  },
+  "chak hao kheer": {
+    "shape": "frustum",
+    "topRatio": 0.85
+  },
+  "cham cham": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      0.6,
+      0.5
+    ]
+  },
+  "chana masala": {
+    "shape": "frustum",
+    "topRatio": 0.75
+  },
+  "chapati": {
+    "shape": "slab",
+    "depthFraction": 0.08
+  },
+  "chicken rezala": {
+    "shape": "frustum",
+    "topRatio": 0.75
+  },
+  "chicken tikka": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      0.7,
+      0.5
+    ]
+  },
+  "chicken tikka masala": {
+    "shape": "frustum",
+    "topRatio": 0.7
+  },
+  "chikki": {
+    "shape": "slab",
+    "depthFraction": 0.15
+  },
+  "churma": {
+    "shape": "frustum",
+    "topRatio": 0.7
+  },
+  "daal": {
+    "shape": "frustum",
+    "topRatio": 0.85
+  },
+  "daal puri": {
+    "shape": "slab",
+    "depthFraction": 0.2
+  },
+  "dal makhani": {
+    "shape": "frustum",
+    "topRatio": 0.8
+  },
+  "dal tadka": {
+    "shape": "frustum",
+    "topRatio": 0.8
+  },
+  "dharwad pedha": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      0.8,
+      0.6
+    ]
+  },
+  "doodhpak": {
+    "shape": "frustum",
+    "topRatio": 0.85
+  },
+  "double ka meetha": {
+    "shape": "slab",
+    "depthFraction": 0.3
+  },
+  "dum aloo": {
+    "shape": "frustum",
+    "topRatio": 0.75
+  },
+  "gajar halwa": {
+    "shape": "frustum",
+    "topRatio": 0.75
+  },
+  "gavvalu": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      0.7,
+      0.5
+    ]
+  },
+  "ghevar": {
+    "shape": "slab",
+    "depthFraction": 0.25
+  },
+  "gujia": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      0.6,
+      0.4
+    ]
+  },
+  "gulab jamun": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "imarti": {
+    "shape": "slab",
+    "depthFraction": 0.2
+  },
+  "jalebi": {
+    "shape": "slab",
+    "depthFraction": 0.15
+  },
+  "kachori": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      1.0,
+      0.6
+    ]
+  },
+  "kadai paneer": {
+    "shape": "frustum",
+    "topRatio": 0.75
+  },
+  "kadhi pakoda": {
+    "shape": "frustum",
+    "topRatio": 0.8
+  },
+  "kakinada khaja": {
+    "shape": "slab",
+    "depthFraction": 0.2
+  },
+  "kalakand": {
+    "shape": "slab",
+    "depthFraction": 0.3
+  },
+  "karela bharta": {
+    "shape": "frustum",
+    "topRatio": 0.7
+  },
+  "kheer": {
+    "shape": "frustum",
+    "topRatio": 0.9
+  },
+  "kofta": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      1.0,
+      0.8
+    ]
+  },
+  "lassi": {
+    "shape": "cylinder",
+    "heightRatio": 1.8
+  },
+  "ledikeni": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      1.0,
+      0.8
+    ]
+  },
+  "litti chokha": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      1.0,
+      0.8
+    ]
+  },
+  "lyangcha": {
+    "shape": "cylinder",
+    "heightRatio": 1.2
+  },
+  "maach jhol": {
+    "shape": "frustum",
+    "topRatio": 0.75
+  },
+  "makki di roti sarso ka saag": {
+    "shape": "slab",
+    "depthFraction": 0.12
+  },
+  "malpua": {
+    "shape": "slab",
+    "depthFraction": 0.2
+  },
+  "misi roti": {
+    "shape": "slab",
+    "depthFraction": 0.12
+  },
+  "misti doi": {
+    "shape": "frustum",
+    "topRatio": 0.9
+  },
+  "modak": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      1.0,
+      1.2
+    ]
+  },
+  "mysore pak": {
+    "shape": "slab",
+    "depthFraction": 0.35
+  },
+  "naan": {
+    "shape": "slab",
+    "depthFraction": 0.1
+  },
+  "navrattan korma": {
+    "shape": "frustum",
+    "topRatio": 0.75
+  },
+  "palak paneer": {
+    "shape": "frustum",
+    "topRatio": 0.75
+  },
+  "paneer butter masala": {
+    "shape": "frustum",
+    "topRatio": 0.75
+  },
+  "phirni": {
+    "shape": "frustum",
+    "topRatio": 0.9
+  },
+  "pithe": {
+    "shape": "slab",
+    "depthFraction": 0.25
+  },
+  "poha": {
+    "shape": "frustum",
+    "topRatio": 0.75
+  },
+  "poornalu": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      1.0,
+      0.7
+    ]
+  },
+  "pootharekulu": {
+    "shape": "slab",
+    "depthFraction": 0.1
+  },
+  "qubani ka meetha": {
+    "shape": "frustum",
+    "topRatio": 0.8
+  },
+  "rabri": {
+    "shape": "frustum",
+    "topRatio": 0.85
+  },
+  "ras malai": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      1.0,
+      0.4
+    ]
+  },
+  "rasgulla": {
+    "shape": "ellipsoid",
+    "aspectRatio": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "sandesh": {
+    "shape": "slab",
+    "depthFraction": 0.3
+  },
+  "shankarpali": {
+    "shape": "slab",
+    "depthFraction": 0.2
+  },
+  "sheera": {
+    "shape": "frustum",
+    "topRatio": 0.75
+  },
+  "shrikhand": {
+    "shape": "frustum",
+    "topRatio": 0.85
+  },
+  "soan papdi": {
+    "shape": "slab",
+    "depthFraction": 0.35
+  },
+  "sohan halwa": {
+    "shape": "slab",
+    "depthFraction": 0.3
+  },
+  "sutar feni": {
+    "shape": "slab",
+    "depthFraction": 0.15
+  },
+  "unni appam": {
+    "shape": "hemisphere",
+    "fillFraction": 0.8
+  }
+}
