@@ -17,10 +17,15 @@ app.use("/api/users", userRoutes);
 app.use("/api/food", foodRoutes);
 app.use("/api/scan", scanRoutes);
 app.use("/api/calibrate", calibrateRoutes);
-
+// Indian food
+const indianScanRoutes = require('./routes/indianScanRoutes');
+app.use('/api/indian-scan', indianScanRoutes);
 app.get("/", (req, res) => {
   res.send("API is running...");
 });
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+
+
