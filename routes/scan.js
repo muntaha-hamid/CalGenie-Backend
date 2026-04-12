@@ -7,6 +7,6 @@ const { handleScan } = require('../Controllers/scanningController');
 const upload = multer({ storage: multer.memoryStorage() });
 
 // The Scanning Endpoint
-router.post('/process-scan', upload.single('image'), handleScan);
+router.post('/analyze', upload.single('image'), handleScan);
 
 module.exports = router;

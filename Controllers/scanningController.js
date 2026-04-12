@@ -1,68 +1,114 @@
 const axios = require('axios');
 const FormData = require('form-data');
+const sizeOf = require('image-size').imageSize || require('image-size');
+const { getDepthInRegion } = require('../Services/DepthService');
+const { estimateVolume } = require('../utils/volumeCalculator');
+const { calculateCalories } = require('../utils/calorieCalculator');
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
 
 const handleScan = async (req, res) => {
     try {
-        // 1. Check if image was uploaded via Multer
-        if (!req.file) {
-            return res.status(400).json({ success: false, message: "No image uploaded" });
+        const { userId } = req.body;
+        if (!req.file || !userId) {
+            return res.status(400).json({ success: false, message: "Image and userId are required" });
         }
 
-        // 2. Prepare to send image to Python Model Repo (Port 8000)
+        // 1. Fetch Saved Calibration
+        const calibration = await prisma.calibration.findUnique({
+            where: { userId: parseInt(userId) }
+        });
+
+        if (!calibration) {
+            return res.status(404).json({ success: false, message: "Calibration required." });
+        }
+
+        // 2. Determine Current Image Dimensions (For resolution scaling)
+        let currentImgWidth;
+        try {
+            const dimensions = sizeOf(req.file.buffer);
+            if (!dimensions || !dimensions.width) {
+                throw new Error("Invalid image dimensions");
+            }
+            currentImgWidth = dimensions.width;
+        } catch (err) {
+            console.warn("image-size error:", err.message);
+        }
+
+        // 3. Call YOLO Service
         const form = new FormData();
         form.append('file', req.file.buffer, {
             filename: req.file.originalname,
             contentType: req.file.mimetype,
         });
 
-        // 3. Call Python YOLOv11m Service
         const modelResponse = await axios.post('http://localhost:8000/predict', form, {
             headers: { ...form.getHeaders() }
         });
 
         const detections = modelResponse.data.detections;
+        const filteredDetections = detections.filter(item => item.confidence > 0.45);
 
-        // 4. Process Detections & Estimate Volume
-        const processedResults = detections.map(item => {
-            const [x1, y1, x2, y2] = item.bbox;
-            const width = x2 - x1;
-            const height = y2 - y1;
+        // Reference Object Scaling
+        const referenceSizes = {
+            credit_card: 85.6,
+            spoon: 40,
+            fork: 25,
+            default: 50
+        };
 
-            // VOLUME MATH (Geometric Proxy)
-            // For the Monday demo, we use a simple cylindrical/box proxy
-            // Volume = Area * (Average Depth Factor)
-            const area = width * height;
-            const depthFactor = 0.5; // This is a placeholder for your depth calibration
-            const volume = (area * depthFactor).toFixed(2);
+        const referenceDetection = filteredDetections.find(d => Object.keys(referenceSizes).includes(d.food_name));
+        let overridePixelsPerMm = null;
+
+        if (referenceDetection) {
+            const [x1, y1, x2, y2] = referenceDetection.bbox;
+            const refW = x2 - x1;
+            const realWidthMm = referenceSizes[referenceDetection.food_name] || referenceSizes.default;
+            overridePixelsPerMm = refW / realWidthMm;
+
+            console.log("[Reference Scaling]", {
+                refClass: referenceDetection.food_name,
+                refWidthPx: refW,
+                realWidthMm,
+                pixelsPerMm: overridePixelsPerMm
+            });
+        }
+
+        const foodDetections = filteredDetections.filter(d => !Object.keys(referenceSizes).includes(d.food_name));
+
+        // 4. Process Detections
+        const processedResults = await Promise.all(foodDetections.map(async (item) => {
+            const { food_name, bbox, confidence } = item;
+            const [x1, y1, x2, y2] = bbox;
+            const bboxObj = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+
+            // A. Get Depth Statistics
+            const depthInfo = await getDepthInRegion(req.file.buffer, bboxObj);
+
+            // B. Estimate Volume (Now passing currentImgWidth and overridePixelsPerMm)
+            const volumeResult = estimateVolume(bboxObj, depthInfo, calibration, food_name, currentImgWidth, overridePixelsPerMm);
+
+            // C. Convert to Calories
+            const calorieResult = await calculateCalories(volumeResult, food_name);
 
             return {
-                food_name: item.food_name,
-                confidence: (item.confidence * 100).toFixed(2) + "%",
-                estimated_volume_px: volume, // Pixels cubed for now
-                bbox: item.bbox
+                ...calorieResult,
+                confidence: (confidence * 100).toFixed(2) + "%",
+                bbox: bbox
             };
-        });
-
-        // 5. Save to Database (Placeholder for your DB logic)
-        // const newLog = await db.Log.create({ 
-        //    user_id: req.user.id, 
-        //    food_items: JSON.stringify(processedResults) 
-        // });
+        }));
 
         res.status(200).json({
             success: true,
             results: processedResults,
+            total_calories: processedResults.reduce((sum, r) => sum + r.calories, 0),
+            deviceUsed: calibration.deviceModel,
             timestamp: new Date().toISOString()
         });
 
     } catch (error) {
         console.error("AI Bridge Error:", error.message);
-        console.error("Full error:", error);
-        if (error.response) {
-            console.error("Response status:", error.response.status);
-            console.error("Response data:", error.response.data);
-        }
-        res.status(500).json({ success: false, message: "AI Model Service is down.", error: error.message });
+        res.status(500).json({ success: false, message: "AI Model Service is down." });
     }
 };
 

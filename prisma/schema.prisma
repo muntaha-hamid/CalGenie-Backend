@@ -41,6 +41,20 @@ model User {
   foodLogs          FoodLog[]
   createdAt         DateTime     @default(now())
   updatedAt DateTime @updatedAt
+  calibration       Calibration?
+}
+model Calibration {
+  id                         Int      @id @default(autoincrement())
+  userId                     Int      @unique
+  user                       User     @relation(fields: [userId], references: [id])
+  focalLengthPx              Float
+  pixelsPerMmAtCalibration   Float
+  relativeDepthAtCalibration Float
+  sensorWidthMm              Float    @default(4.8)
+  deviceModel                String   @default("Unknown")
+  referenceObject            String
+  imageWidth                 Float?
+  calibratedAt               DateTime @default(now())
 }
 
 model FoodLog {
@@ -53,6 +67,8 @@ model FoodLog {
   calories    Float    // The calculated result (Total kcal)
   sizeCm      Float    // Diameter measured by YOLO logic
   density     Float?   // Stored for audit/debugging
+  weight      Float?
+  volume      Float?
   createdAt   DateTime @default(now())
   mealType MealType?
 }
