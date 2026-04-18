@@ -30,9 +30,18 @@ const handleScan = async (req, res) => {
             if (!dimensions || !dimensions.width) {
                 throw new Error("Invalid image dimensions");
             }
-            currentImgWidth = dimensions.width;
+            // FIX: 'image-size' sometimes incorrectly returns the EXIF thumbnail size (e.g. 259px) 
+            // instead of the actual 3000px+ image. If it returns something suspiciously small, 
+            // default to the original calibration width to preserve scale math.
+            if (calibration && calibration.imageWidth && dimensions.width < 500 && calibration.imageWidth > 1000) {
+                currentImgWidth = calibration.imageWidth;
+                console.log(`[Resolution Warning] Bypassed tiny parsed width ${dimensions.width}px. Using calibration width: ${currentImgWidth}px`);
+            } else {
+                currentImgWidth = dimensions.width;
+            }
         } catch (err) {
             console.warn("image-size error:", err.message);
+            currentImgWidth = calibration ? calibration.imageWidth : 3000;
         }
 
         // 3. Call YOLO Service
