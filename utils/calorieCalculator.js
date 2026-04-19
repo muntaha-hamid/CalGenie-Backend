@@ -32,7 +32,8 @@ async function calculateCalories(volumeResult, foodClass) {
 
 function getFallbackCalories(foodClass) {
     const fallback = { "udon_noodle": 130, "rice": 130, "default": 150 }; // [cite: 427, 429]
-    return fallback[foodClass] || fallback.default;
+    const normalized = foodClass.replace(/ /g, '_');
+    return fallback[normalized] || fallback[foodClass] || fallback.default;
 }
 // Change "export async function calculateCalories" to "async function calculateCalories"
 module.exports = { calculateCalories };

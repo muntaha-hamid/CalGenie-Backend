@@ -18,11 +18,10 @@ function toRealDepthMm(relativeDepth, calibration, currentImgWidth) {
   const calibWidth = calibration.imageWidth || safeCurrentImgWidth;
   const resolutionScale = (calibWidth > 0) ? (safeCurrentImgWidth / calibWidth) : 1;
   
-  const adjustedFocalLength = (calibration.focalLengthPx * resolutionScale) || 1;
-
   let calibrationDepthMm = 500;
   if (calibration.pixelsPerMmAtCalibration && calibration.pixelsPerMmAtCalibration > 0) {
-    calibrationDepthMm = adjustedFocalLength / calibration.pixelsPerMmAtCalibration;
+    // FIX: Using the original focalLengthPx because pixelsPerMmAtCalibration was captured at the original resolution.
+    calibrationDepthMm = calibration.focalLengthPx / calibration.pixelsPerMmAtCalibration;
   }
 
   const relativeCalibDepth = calibration.relativeDepthAtCalibration || 1;
@@ -45,27 +44,35 @@ function computeVolume(shape, wMm, hMm, dMm) {
 
   switch (shape.shape) {
     case 'ellipsoid': {
-      const [ax, ay, az] = shape.aspectRatio;
-      const r = Math.min(w, h) / 2;
-      return (4 / 3) * Math.PI * (r * ax) * (r * ay) * (r * az);
+      const rw = w / 2;
+      const rh = h / 2;
+      const rd = d / 2;
+      return (4 / 3) * Math.PI * rw * rh * rd;
     }
     case 'cylinder': {
-      const r = Math.min(w, h) / 2;
-      const height = Math.max(w, h) * shape.heightRatio;
-      return Math.PI * r * r * height;
+      const r1 = w / 2;
+      const r2 = h / 2;
+      const effectiveD = d * (shape.heightRatio || 1.0);
+      return Math.PI * r1 * r2 * effectiveD;
     }
     case 'slab': {
-      const depth = Math.min(w, h) * shape.depthFraction;
-      return w * h * depth;
+      return w * h * d;
     }
     case 'hemisphere': {
-      const r = Math.min(w, h) / 2;
-      return (2 / 3) * Math.PI * r * r * r * shape.fillFraction;
+      const rw = w / 2;
+      const rh = h / 2;
+      return (2 / 3) * Math.PI * rw * rh * d * (shape.fillFraction || 1.0);
     }
     case 'frustum': {
-      const r1 = Math.min(w, h) / 2;
-      const r2 = r1 * shape.topRatio;
-      return (1 / 3) * Math.PI * d * (r1 * r1 + r1 * r2 + r2 * r2);
+      const r1 = w / 2;
+      const r2 = h / 2;
+      const t = shape.topRatio || 0.5;
+      const tr1 = r1 * t;
+      const tr2 = r2 * t;
+      const baseArea = Math.PI * r1 * r2;
+      const topArea = Math.PI * tr1 * tr2;
+      const effectiveD = d * (shape.heightRatio || 1.0);
+      return (1 / 3) * effectiveD * (baseArea + topArea + Math.sqrt(baseArea * topArea));
     }
     case 'curved_cylinder': {
       const r = Math.min(w, h) / 2;
@@ -123,17 +130,9 @@ function estimateVolume(bbox, depthInfo, calibration, foodClass, currentImgWidth
   let realDepthMm;
   const hasValidDepth = depthInfo && isFinite(depthInfo.mean_depth) && depthInfo.mean_depth > 0;
   
-  if (hasValidDepth) {
-    const rawDepth = toRealDepthMm(depthInfo.mean_depth, calibration, safeCurrentImgWidth);
-    realDepthMm = Math.min(rawDepth, MAX_DEPTH_MM);
-  } else {
-    realDepthMm = adjustedFocalLength / calibration.pixelsPerMmAtCalibration;
-    if (!isFinite(realDepthMm) || realDepthMm <= 0) realDepthMm = 500;
-  }
-
-  if (!realDepthMm || !isFinite(realDepthMm)) {
-    throw new Error("Invalid depth value");
-  }
+  // To avoid MiDaS relative depth wild fluctuations between images, set absolute depth to calibration depth.
+  realDepthMm = calibration.focalLengthPx / calibration.pixelsPerMmAtCalibration;
+  if (!isFinite(realDepthMm) || realDepthMm <= 0) realDepthMm = 500;
 
   if (!adjustedFocalLength || !isFinite(adjustedFocalLength)) {
     throw new Error("Invalid focal length");
@@ -145,8 +144,11 @@ function estimateVolume(bbox, depthInfo, calibration, foodClass, currentImgWidth
     widthMm = bbox.w / overridePixelsPerMm;
     heightMm = bbox.h / overridePixelsPerMm;
   } else {
-    widthMm = (bbox.w * realDepthMm) / adjustedFocalLength;
-    heightMm = (bbox.h * realDepthMm) / adjustedFocalLength;
+    // Rely exclusively on resolution-scaled calibration pixels-per-mm 
+    // to insulate against wild MiDaS absolute distance shifts
+    const currentPixelsPerMm = calibration.pixelsPerMmAtCalibration * resolutionScale;
+    widthMm = bbox.w / currentPixelsPerMm;
+    heightMm = bbox.h / currentPixelsPerMm;
   }
 
   if (!isFinite(widthMm) || widthMm < 0) widthMm = bbox.w || 100;
@@ -159,14 +161,10 @@ function estimateVolume(bbox, depthInfo, calibration, foodClass, currentImgWidth
   if (!isFinite(depthRange) || depthRange < 0) depthRange = 0;
 
   const shapeBasedThickness = Math.min(widthMm, heightMm) * getDefaultDepthFraction(shape);
-  const depthBasedThickness = depthRange * realDepthMm * 0.3;
-
-  let thicknessMm = 0;
-  if (depthRange > 0 && isFinite(depthBasedThickness)) {
-     thicknessMm = Math.max(depthBasedThickness, shapeBasedThickness);
-  } else {
-     thicknessMm = shapeBasedThickness;
-  }
+  
+  // Since MiDaS depth predictions are unreliable without a secondary baseline, 
+  // rely solely on shape-based physical priors for thickness to prevent "chunky" artifacts.
+  let thicknessMm = shapeBasedThickness;
 
   // 🚨 Clamp thickness to realistic bounds
   const maxThickness = Math.min(widthMm, heightMm); 
