@@ -19,10 +19,9 @@ app.use("/api/users", userRoutes);
 app.use("/api/food", foodRoutes);
 app.use("/api/scan", scanRoutes);
 app.use("/api/calibrate", calibrateRoutes);
-
-app.get("/", (req, res) => {
-  res.send("API is running...");
-});
+app.use("/api/goals", goalsRoutes);
+app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/food-logs", foodLogsApiRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
