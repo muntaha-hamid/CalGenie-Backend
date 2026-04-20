@@ -16,30 +16,36 @@ exports.register = async (req, res) => {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
     
-    // Simple BMI Calculation: weight (kg) / [height (m)]^2
-    const heightInMeters = height / 100;
-    const bmi = weight / (heightInMeters * heightInMeters);
+    const parsedWeight = weight ? parseFloat(weight) : null;
+    const parsedHeight = height ? parseFloat(height) : null;
+    const parsedAge = age ? parseInt(age, 10) : null;
+    const parsedGender = gender && typeof gender === 'string' ? gender.toUpperCase() : null;
 
-    const calculateBmiCategory = (bmi) => {
-      if (bmi < 18.5) return "UNDERWEIGHT";
-      if (bmi < 25) return "NORMAL";
-      return "OVERWEIGHT";
-    };
+    let bmi = null;
+    let bmiCategoryStr = null;
 
-    // Inside your register function in authController.js
+    if (parsedWeight && parsedHeight) {
+      const heightInMeters = parsedHeight / 100;
+      bmi = parsedWeight / (heightInMeters * heightInMeters);
+
+      if (bmi < 18.5) bmiCategoryStr = "UNDERWEIGHT";
+      else if (bmi < 25) bmiCategoryStr = "NORMAL";
+      else bmiCategoryStr = "OVERWEIGHT";
+    }
+
     const user = await prisma.user.create({
-    data: {
-    name,
-    email,
-    passwordHash: hashedPassword,
-    weight,
-    height,
-    age,
-    gender: gender.toUpperCase(),
-    bmi: parseFloat(bmi.toFixed(2)),
-    bmiCategory: calculateBmiCategory(bmi)
-  }
-});
+      data: {
+        name,
+        email,
+        passwordHash: hashedPassword,
+        weight: parsedWeight,
+        height: parsedHeight,
+        age: parsedAge,
+        gender: parsedGender,
+        bmi: bmi ? parseFloat(bmi.toFixed(2)) : null,
+        bmiCategory: bmiCategoryStr
+      }
+    });
     
     res.status(201).json({ message: "User created", userId: user.id });
   } catch (error) {
@@ -72,6 +78,11 @@ exports.login = async (req, res) => {
       user: {
         id: user.id,
         name: user.name,
+        email: user.email,
+        weight: user.weight,
+        height: user.height,
+        age: user.age,
+        gender: user.gender,
         bmi: user.bmi,
         bmiCategory: user.bmiCategory
       }
