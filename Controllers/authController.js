@@ -35,7 +35,7 @@ exports.register = async (req, res) => {
     weight,
     height,
     age,
-    gender,
+    gender: gender.toUpperCase(),
     bmi: parseFloat(bmi.toFixed(2)),
     bmiCategory: calculateBmiCategory(bmi)
   }

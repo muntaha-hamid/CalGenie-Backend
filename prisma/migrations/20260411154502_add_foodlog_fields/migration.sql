@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "FoodLog" ADD COLUMN     "volume" DOUBLE PRECISION,
+ADD COLUMN     "weight" DOUBLE PRECISION;
