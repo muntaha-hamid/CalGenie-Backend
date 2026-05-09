@@ -116,8 +116,8 @@ const handleScan = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Analysis Error:", error.message);
-        res.status(500).json({ success: false, message: "Scan failed.", error: error.message });
+        console.error("AI Bridge Error:", error.message);
+        res.status(500).json({ success: false, message: "AI Model Service is down." });
     }
 };
 
