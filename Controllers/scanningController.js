@@ -51,7 +51,8 @@ const handleScan = async (req, res) => {
             contentType: req.file.mimetype,
         });
 
-        const modelResponse = await axios.post('http://localhost:8000/predict', form, {
+        const yoloServiceUrl = process.env.YOLO_SERVICE_URL || 'http://localhost:8002';
+        const modelResponse = await axios.post(`${yoloServiceUrl}/predict`, form, {
             headers: { ...form.getHeaders() }
         });
 
