@@ -89,11 +89,13 @@ router.post('/', upload.single('image'), async (req, res) => {
     // ── 5. Record relative depth of reference object ───────────────────────
     const depthInfo = await getDepthInRegion(imageBuffer, refBbox);
 
+    const relativeDepth = depthInfo.mean_raw !== undefined ? depthInfo.mean_raw : depthInfo.mean_depth;
+
     // ── 6. Build and persist calibration ──────────────────────────────────
     const calibration = {
       focalLengthPx,
       pixelsPerMmAtCalibration: pixelsPerMm,
-      relativeDepthAtCalibration: depthInfo.mean_depth,
+      relativeDepthAtCalibration: relativeDepth,
       sensorWidthMm: 4.8,
       deviceModel: `${exif?.Make ?? 'Unknown'} ${exif?.Model ?? 'Unknown'}`.trim(),
       referenceObject,

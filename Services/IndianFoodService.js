@@ -11,6 +11,7 @@ const indianFoodCalories = require('../data/indianFoodCalories.json');
 const indianFoodDensity  = require('../data/indianFoodDensity.json');
 const indianFoodShapes   = require('../data/indianFoodShapes.json');
 const { estimateVolume, applyOverlapCorrection } = require('../utils/volumeCalculator');
+const { calculateCalories, getWeightClamps } = require('../utils/calorieCalculator');
 
 const PYTHON_SERVICE_URL = process.env.INDIAN_PYTHON_SERVICE_URL || 'http://localhost:5001';
 
@@ -49,16 +50,15 @@ async function analyzeIndianFood(imagePath, calibration) {
     return { totalCalories: 0, detections: [] };
   }
 
-  // Step 2 — resolution compensation (same fix as friend's code)
+  // Step 2 — resolution compensation (fixing the imageWidth property name)
+  const calibWidth = calibration.imageWidth || 640;
   const adjustedCalibration = {
     ...calibration,
-    focalLengthPx: calibration.focalLengthPx * 
-                   (imageWidth / calibration.calibrationImageWidth)
+    focalLengthPx: calibration.focalLengthPx * (imageWidth / calibWidth)
   };
 
   // Step 3 — estimate volume for each detection
-  let detections = rawDetections.map(det => {
-    const shape = indianFoodShapes[det.foodName] ?? indianFoodShapes['default'];
+  let detections = await Promise.all(rawDetections.map(async (det) => {
     const density = indianFoodDensity[det.foodName] ?? indianFoodDensity['default'];
 
     const { volumeCm3, minVolumeCm3, maxVolumeCm3, dimensionsMm } = estimateVolume(
@@ -66,39 +66,45 @@ async function analyzeIndianFood(imagePath, calibration) {
       det.depthInfo,
       adjustedCalibration,
       det.foodName,
-      indianFoodShapes
+      imageWidth
     );
 
-    // Weight from volume × density
-    const weightGrams = Math.min(800, Math.max(20, volumeCm3 * density));
+    // Call unified calorie calculator with weight clamps
+    const calorieResult = await calculateCalories({ volumeCm3 }, det.foodName);
+    const weightGrams = calorieResult.weightG;
+    const calories = calorieResult.calories;
 
-    // Calories
+    // Uncertainty min/max calories calculation with clamps
     const calPer100g = indianFoodCalories[det.foodName] ?? 200;
-    const calories   = (weightGrams / 100) * calPer100g;
+    const clamps = getWeightClamps(det.foodName);
+    const minWeight = Math.min(clamps.max, Math.max(clamps.min, minVolumeCm3 * density));
+    const maxWeight = Math.min(clamps.max, Math.max(clamps.min, maxVolumeCm3 * density));
+    const minCalories = Math.round((minWeight / 100) * calPer100g);
+    const maxCalories = Math.round((maxWeight / 100) * calPer100g);
 
     return {
       foodName:     det.foodName,
       confidence:   det.confidence,
-      weightGrams:  Math.round(weightGrams),
+      weightGrams,
       volumeCm3:    Math.round(volumeCm3 * 10) / 10,
-      calories:     Math.round(calories * 10) / 10,
+      calories,
       dimensionsMm,
       uncertainty: {
-        minCalories: Math.round((minVolumeCm3 * density / 100) * calPer100g),
-        maxCalories: Math.round((maxVolumeCm3 * density / 100) * calPer100g)
+        minCalories,
+        maxCalories
       },
       bbox: det.bbox,
       cuisine: 'indian'
     };
-  });
+  }));
 
-  // Step 4 — apply overlap correction (same as friend's code)
+  // Step 4 — apply overlap correction
   detections = applyOverlapCorrection(detections);
 
   // Step 5 — total calories
   const totalCalories = Math.round(
-    detections.reduce((sum, d) => sum + d.calories, 0) * 10
-  ) / 10;
+    detections.reduce((sum, d) => sum + d.calories, 0)
+  );
 
   return { totalCalories, detections };
 }

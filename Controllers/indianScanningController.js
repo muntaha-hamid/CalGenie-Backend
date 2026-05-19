@@ -31,14 +31,20 @@ async function scanIndianFood(req, res) {
 
    
 
- // Step 2 — use default calibration for testing
-const calibration = {
-  focalLengthPx:              1000,
-  calibrationImageWidth:      640,
-  pixelsPerMmAtCalibration:   5,
-  relativeDepthAtCalibration: 0.5,
-  currentImageWidth:          640,
-};
+    // Step 2 — Fetch user's calibration from database, or fallback to default
+    let calibration = await prisma.calibration.findUnique({
+      where: { userId: parseInt(userId) }
+    });
+
+    if (!calibration) {
+      console.log(`[Indian Scan] User ${userId} has no calibration. Using default.`);
+      calibration = {
+        focalLengthPx:              1000,
+        imageWidth:                 640,
+        pixelsPerMmAtCalibration:   5,
+        relativeDepthAtCalibration: 0.5,
+      };
+    }
 
 
 // Step 4 — run Indian food analysis
