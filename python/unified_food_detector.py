@@ -35,7 +35,8 @@ UEC_MODEL_PATH    = os.environ.get("UEC_MODEL_PATH",    "calgenie/best.pt")
 UEC_YAML_PATH     = os.environ.get("UEC_YAML_PATH",     "calgenie/data.yaml")
 FOOD_DB_PATH      = os.environ.get("FOOD_DB_PATH",      "calgenie/food_data.json")
 
-INDIAN_CONF_THRESH = float(os.environ.get("INDIAN_CONF_THRESH", "0.45"))
+# Default Indian confidence threshold increased to 0.50 to suppress overfitted false positives
+INDIAN_CONF_THRESH = float(os.environ.get("INDIAN_CONF_THRESH", "0.50"))
 UEC_CONF_THRESH    = float(os.environ.get("UEC_CONF_THRESH",    "0.25"))
 
 ENABLE_DEPTH = os.environ.get("ENABLE_DEPTH", "false").lower() == "true"
@@ -215,14 +216,71 @@ def _run_uec(img_np: np.ndarray, depth_map: Optional[np.ndarray]) -> list:
     return detections
 
 
+def _calculate_iou(box1: list, box2: list) -> float:
+    """Calculate Intersection over Union (IoU) of two bounding boxes [x1, y1, x2, y2]."""
+    x1 = max(box1[0], box2[0])
+    y1 = max(box1[1], box2[1])
+    x2 = min(box1[2], box2[2])
+    y2 = min(box1[3], box2[3])
+
+    if x2 < x1 or y2 < y1:
+        return 0.0
+
+    intersection = (x2 - x1) * (y2 - y1)
+    area1 = (box1[2] - box1[0]) * (box1[3] - box1[1])
+    area2 = (box2[2] - box2[0]) * (box2[3] - box2[1])
+    union = area1 + area2 - intersection
+
+    return intersection / union if union > 0 else 0.0
+
+
+def _resolve_conflicts(indian_dets: list, uec_dets: list) -> tuple:
+    """
+    Resolve overlapping bounding boxes between the Indian and UEC models.
+    If an Indian detection and a UEC detection overlap significantly (IoU > 0.4):
+    We compare their confidences, but apply a deflator factor (default: 0.35) to the
+    Indian detection's confidence to counteract its 'boost' (false positive bias).
+    """
+    # Deflator factor to adjust for the Indian model's confidence bias
+    deflator = float(os.environ.get("INDIAN_BOOST_DEFLATOR", "0.35"))
+
+    suppressed_indian_indices = set()
+    suppressed_uec_indices = set()
+
+    for i, i_det in enumerate(indian_dets):
+        for j, u_det in enumerate(uec_dets):
+            iou = _calculate_iou(i_det["bbox"], u_det["bbox"])
+            if iou > 0.40:
+                # Overlap conflict! Both models detected the same physical object.
+                i_conf_adj = i_det["confidence"] * deflator
+                u_conf = u_det["confidence"]
+                
+                print(f"[NMS Conflict] IoU: {iou:.3f} | Indian: '{i_det['food_name']}' (conf: {i_det['confidence']:.3f}, adj: {i_conf_adj:.3f}) vs UEC: '{u_det['food_name']}' (conf: {u_conf:.3f})")
+
+                if u_conf >= i_conf_adj:
+                    # Prefer the UEC detection, suppress Indian
+                    print(f"  --> KEEP UEC '{u_det['food_name']}', SUPPRESS Indian '{i_det['food_name']}'")
+                    suppressed_indian_indices.add(i)
+                else:
+                    # Prefer the Indian detection, suppress UEC
+                    print(f"  --> KEEP Indian '{i_det['food_name']}', SUPPRESS UEC '{u_det['food_name']}'")
+                    suppressed_uec_indices.add(j)
+
+    resolved_indian = [det for idx, det in enumerate(indian_dets) if idx not in suppressed_indian_indices]
+    resolved_uec = [det for idx, det in enumerate(uec_dets) if idx not in suppressed_uec_indices]
+
+    return resolved_indian, resolved_uec
+
+
 def _merge_and_rank(indian_dets: list, uec_dets: list) -> list:
     """
     Merge detections from both models.
-    • All detections are kept so the caller can see the full picture.
+    • Resolves overlap conflicts between the Indian and UEC models (applying a deflator to Indian boost).
     • The single detection with the highest confidence across BOTH models is flagged `is_top_pick: true`.
     • Detections are sorted by confidence descending.
     """
-    all_dets = indian_dets + uec_dets
+    resolved_indian, resolved_uec = _resolve_conflicts(indian_dets, uec_dets)
+    all_dets = resolved_indian + resolved_uec
 
     if not all_dets:
         return []

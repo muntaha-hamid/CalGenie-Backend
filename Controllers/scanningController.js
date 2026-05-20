@@ -57,7 +57,9 @@ const handleScan = async (req, res) => {
         });
 
         const detections = modelResponse.data.detections;
-        const filteredDetections = detections.filter(item => item.confidence > 0.45);
+        // Detections are already filtered in the Python microservice using model-specific thresholds 
+        // (0.50 for Indian model to prevent false positives, 0.25 for UEC-256 general model).
+        const filteredDetections = detections;
 
         // Reference Object Scaling
         const referenceSizes = {
@@ -108,13 +110,15 @@ const handleScan = async (req, res) => {
             };
         }));
 
-        res.status(200).json({
+        const responsePayload = {
             success: true,
             results: processedResults,
             total_calories: processedResults.reduce((sum, r) => sum + r.calories, 0),
             deviceUsed: calibration.deviceModel,
             timestamp: new Date().toISOString()
-        });
+        };
+        console.log("[Backend Scan Response Sent to Frontend]:", JSON.stringify(responsePayload, null, 2));
+        res.status(200).json(responsePayload);
 
     } catch (error) {
         console.error("AI Bridge Error:", error.message);
